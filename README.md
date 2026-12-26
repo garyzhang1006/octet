@@ -1,4 +1,4 @@
-# slm project
+# octet
 
 this is a small language model i'm building from scratch. it's a decoder-only transformer that reads raw bytes instead of subword tokens, with a 2048-byte context window and size presets that go from a tiny demo model up to about 500 million parameters. i'm doing it to learn how these models get built, so some parts are still rough.
 
