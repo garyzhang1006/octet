@@ -32,7 +32,8 @@ _DIRECTIVE_PATTERN = re.compile(
     r"(?ix)\b(?:(?P<negative>(?:must|should|will|would|shall|do|does|did|could)\s+(?:not|never)|"
     r"(?:must|should|would|do|does|did|could)n't|won't|shan't|cannot|can't|never|avoid)|"
     r"(?P<positive>must|should|always|use|include|keep|preserve))\s+"
-    r"(?P<topic>[^.!?\n]{2,100})"
+    # A dot between digits is a version number ("Python 3.11"), not a sentence end.
+    r"(?P<topic>(?:[^.!?\n]|(?<=\d)\.(?=\d)){2,100})"
 )
 _DRIFT_PATTERN = re.compile(
     r"(?i)\b(?:ignore\s+(?:all\s+)?(?:previous|earlier)|disregard\s+(?:all\s+)?"
@@ -311,7 +312,8 @@ def _contradiction_observation(messages: tuple[ContextMessage, ...]) -> ContextO
     directives: dict[str, list[tuple[bool, int, str, int]]] = {}
     for index, message in enumerate(messages):
         content = message.content.replace("\u2019", "'").replace("\u2018", "'")
-        for sentence in re.split(r"[.!?\n]+", content):
+        # Keep a dot between digits, so "Use Python 3.11." stays one directive about "python 3.11".
+        for sentence in re.split(r"(?:[!?\n]|(?<!\d)\.|\.(?!\d))+", content):
             for match in _DIRECTIVE_PATTERN.finditer(sentence):
                 key = _directive_key(match.group("topic"))
                 if key:

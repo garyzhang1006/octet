@@ -811,12 +811,13 @@ def clock_rows() -> list[dict]:
                 continue
             later, earlier = (hour + delta - 1) % 12 + 1, (hour - delta - 1) % 12 + 1
             hours = "1 hour" if delta == 1 else f"{delta} hours"
-            rows += [
-                _row(f"It is {hour} o'clock now. What time will it be in {hours}?",
-                     f"{later} o'clock", "math", _pair("clock", hour, later)),
-                _row(f"It is {hour} o'clock now. What time was it {hours} ago?",
-                     f"{earlier} o'clock", "math", _pair("clock", earlier, hour)),
-            ]
+            rows.append(_row(f"It is {hour} o'clock now. What time will it be in {hours}?",
+                             f"{later} o'clock", "math", _pair("clock", hour, later)))
+            # 2 o'clock, 2 hours ago is noon plus 2 hours said backwards, and wraps past 12, so
+            # _clock_facts can't catch it.
+            if (earlier, hour) != (12, 2):
+                rows.append(_row(f"It is {hour} o'clock now. What time was it {hours} ago?",
+                                 f"{earlier} o'clock", "math", _pair("clock", earlier, hour)))
     return rows
 
 

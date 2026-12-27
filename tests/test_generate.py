@@ -213,6 +213,12 @@ class DeviceTests(unittest.TestCase):
         with patch("torch.cuda.is_available", return_value=False), \
                 self.assertRaisesRegex(ValueError, "--device cuda:0 is not available"):
             _device("cuda:0")
+        with patch("torch.cuda.is_available", return_value=True), patch("torch.cuda.device_count", return_value=1), \
+                self.assertRaisesRegex(ValueError, "--device cuda:1 is not available"):
+            _device("cuda:1")
+        with patch("torch.cuda.is_available", return_value=True), patch("torch.cuda.device_count", return_value=1):
+            self.assertEqual(_device("cuda:0"), torch.device("cuda:0"))
+            self.assertEqual(_device("cuda"), torch.device("cuda"))
         self.assertEqual(_device("cpu"), torch.device("cpu"))
         argv = ["generate", "--checkpoint", "missing.pt", "--prompt", "Hi.", "--device", "gpu"]
         with patch("sys.argv", argv), patch("sys.stderr", new_callable=io.StringIO) as stderr, \

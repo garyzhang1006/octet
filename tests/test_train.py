@@ -1,3 +1,4 @@
+import os
 import unittest
 
 from cognition_slm.train import _lr_scale
@@ -737,6 +738,23 @@ class TrainingIntegrationTests(unittest.TestCase):
             _atomic_save(fake_torch, {}, destination)
         self.assertEqual(destination.read_bytes(), b"old checkpoint")
         self.assertEqual(list(self.root.glob(".existing.pt.*")), [])
+
+    @unittest.skipIf(os.name == "nt", "POSIX file modes")
+    def test_atomic_save_uses_umask_mode_not_mkstemp_0600(self):
+        import stat
+        from pathlib import Path
+        from unittest.mock import Mock
+        from cognition_slm.train import _atomic_save
+
+        destination = self.root / "shared.pt"
+        fake_torch = Mock()
+        fake_torch.save.side_effect = lambda payload, path: Path(path).write_bytes(b"checkpoint")
+        previous = os.umask(0o022)
+        try:
+            _atomic_save(fake_torch, {}, destination)
+        finally:
+            os.umask(previous)
+        self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o644)
 
     def test_validation_loss_does_not_depend_on_batch_size(self):
         import torch

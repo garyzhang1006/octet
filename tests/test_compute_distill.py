@@ -313,5 +313,17 @@ class MergeDistillTests(unittest.TestCase):
                 stage4_sft.merge_distill(train, train, [train, train], root / "merged.jsonl")
 
 
+class ShortFactClockTests(unittest.TestCase):
+    def test_noon_plus_two_hours_is_left_out_in_both_directions(self):
+        # data/everyday_eval.json asks noon plus 2 hours, and 2 o'clock, 2 hours ago states the same pair.
+        rows = short_facts.short_fact_rows()
+        self.assertNotIn("clock-pair:12:2", {row["group"] for row in rows})
+        prompts = {row["prompt"] for row in rows}
+        self.assertNotIn("It is 12 o'clock now. What time will it be in 2 hours?", prompts)
+        self.assertNotIn("It is 2 o'clock now. What time was it 2 hours ago?", prompts)
+        # 2 o'clock in 2 hours states another pair, so it stays.
+        self.assertIn("It is 2 o'clock now. What time will it be in 2 hours?", prompts)
+
+
 if __name__ == "__main__":
     unittest.main()

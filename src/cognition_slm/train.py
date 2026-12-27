@@ -187,6 +187,10 @@ def _atomic_save(torch, payload: dict, path: Path) -> None:
     descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     os.close(descriptor)
     try:
+        # mkstemp makes the file 0600; give the checkpoint the mode a plain save would get.
+        umask = os.umask(0)
+        os.umask(umask)
+        os.chmod(temporary, 0o666 & ~umask)
         torch.save(payload, temporary)
         os.replace(temporary, path)
     finally:

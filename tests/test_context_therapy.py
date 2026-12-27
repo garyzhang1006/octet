@@ -65,6 +65,27 @@ class ContextTherapyTests(unittest.TestCase):
         self.assertEqual(assessment.observations[0].code, "contradictory_directives")
         self.assertEqual(assessment.actions[0].code, "resolve_conflict")
 
+    def test_different_version_numbers_are_not_contradictions(self):
+        # The sentence split cut "3.11" at the dot, so both topics became "python 3" and looked opposed.
+        assessment = ContextTherapist().assess(
+            [
+                {"role": "developer", "content": "Use Python 3.11."},
+                {"role": "user", "content": "Do not use Python 3.12."},
+            ]
+        )
+        self.assertNotIn("contradictory_directives", [item.code for item in assessment.observations])
+        self.assertNotEqual(assessment.state, "conflicted")
+
+    def test_contradiction_evidence_keeps_full_version_number(self):
+        assessment = ContextTherapist().assess(
+            [
+                {"role": "developer", "content": "Use Python 3.11."},
+                {"role": "user", "content": "Do not use Python 3.11."},
+            ]
+        )
+        conflict = next(item for item in assessment.observations if item.code == "contradictory_directives")
+        self.assertTrue(all("3.11" in line for line in conflict.evidence))
+
     def test_agreeing_negations_are_not_contradictions(self):
         # Only must, should and do counted as negations, so "I will not use eval" read as the positive "use eval".
         for reply in ("Understood, I will not use eval.", "I won't use eval.", "The code does not use eval.",
